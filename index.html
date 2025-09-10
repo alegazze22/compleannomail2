@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ScatolaIntelligente – Autunno nel Chill</title>
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+  (function(){
+    emailjs.init("7yDSguQLJG1jtfY_2"); // Public Key
+  })();
+</script>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#fff8dc;color:#5c3d00}
+  h1{margin:0 0 12px;font-size:22px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+  input,select,button{padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fffbe6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .card{border:1px solid #e5e7eb;border-radius:12px;padding:12px;background:#fffde7;transition:0.3s}
+  .card img{width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+  .row{display:flex;justify-content:space-between;align-items:center}
+  small{opacity:.7}
+  .pill{font-size:12px;padding:2px 8px;border-radius:999px;background:#ffe58f;color:#5c3d00}
+  .login{display:flex;justify-content:center;align-items:center;height:100vh;background:#fff3b0}
+  .login-box{background:#fffbe6;padding:24px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+  .login-box h2{text-align:center;margin-bottom:16px}
+  .hidden{display:none}
+  table{border-collapse:collapse;width:100%;margin-top:16px}
+  th,td{border:1px solid #e5e7eb;padding:6px;text-align:center}
+  th{background:#ffe58f}
+  .btn{padding:4px 8px;border-radius:6px;border:none;cursor:pointer}
+  .btn-accept{background:#c3f4c3;color:#004d00}
+  .btn-reject{background:#ffcccc;color:#5c0000}
+  .disabled{opacity:0.5;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+  <div class="login-box">
+    <h2>ScatolaIntelligente</h2>
+    <p><b>Autunno nel Chill</b></p>
+    <input id="user" placeholder="Username" /><br><br>
+    <input id="pass" type="password" placeholder="Password" /><br><br>
+    <button onclick="checkLogin()">Entra</button>
+  </div>
+</div>
+
+<div id="app" class="hidden" style="padding:24px">
+  <h1>22 Esperienze per 22 Anni</h1>
+  <div class="controls">
+    <input id="q" placeholder="Cerca (titolo o città)" />
+    <select id="cat"><option value="">Tutte le categorie</option></select>
+    <select id="city"><option value="">Tutte le città</option></select>
+    <select id="dur"><option value="">Tutte le durate</option></select>
+    <select id="fatigue"><option value="">Tutte le impegnatività </option></select>
+    <button id="reset">Reset</button>
+  </div>
+  <div id="count"><small>0 risultati</small></div>
+  <div id="list" class="grid"></div>
+
+  <h2>Le tue prenotazioni</h2>
+  <div id="myBookings"></div>
+</div>
+
+<div id="admin" class="hidden" style="padding:24px">
+  <h1>Prenotazioni da confermare</h1>
+  <table id="adminTable">
+    <tr><th>Attività</th><th>Data</th><th>Stato</th><th>Azioni</th></tr>
+  </table>
+</div>
+
+<script>
+function checkLogin(){
+  const u=document.getElementById('user').value;
+  const p=document.getElementById('pass').value;
+  if(u==="Panna" && p==="Auguri"){
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    render();
+    loadMyBookings();
+  } else if(u==="admin" && p==="admin"){
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('admin').classList.remove('hidden');
+    loadAdminBookings();
+  } else {
+    alert('Credenziali errate');
+  }
+}
+
+const data=[
+  {t:"Design Nuova Camera",c:"Supporto",city:"Pisa",d:"Include uno specialista a sua disposizione",dur:"6h",fatigue:3,img:"https://programma.sorrisi.com/guidatv/uploads/media/cache/epg_program_large/uploads/epg/images/program/2/2/2/108222/originale/108222.jpg"},
+  {t:"Cioccolata Calda & Giochi",c:"Svago",city:"Pisa",d:"Include 1 cioccolata calda e 1 dolce a scelta",dur:"2h", fatigue:1,img:"https://media-cdn.tripadvisor.com/media/photo-s/02/d3/c8/9b/getlstd-property-photo.jpg"},
+  {t:"Caseificio Panna",c:"Cibo",city:"Pisa",d:"Include tutti gli ingredienti necessari",dur:"4h",fatigue:2,img:"https://wips.plug.it/cips/buonissimo.org/cms/2020/09/foto-1.jpg"},
+   {t:"Due passi sul mare",c:"Svago",city:"Livorno",d:"Include 1 passeggiata sul mare - possibilità di studiare in riva al mare ",dur:"3h",fatigue:3,img:"https://www.visittuscany.com/shared/visittuscany/immagini/livorno-takeover-pietrolley.jpg"},    
+  {t:"Colazione da Tripoli",c:"Cibo",city:"Pisa",d:"Include buono per 1 colazione completa (+1)",dur:"1h",fatigue:1, img:" https://annacolf.wordpress.com/wp-content/uploads/2013/05/430016_322585381173650_234580318_n.jpg?w=584"},
+  {t:"Corridoio Vasariano",c:"Cultura",city:"Firenze",d:"Include 1 biglietto valido per l'accesso (+1)",dur:"1h",fatigue:3,img:"https://ilreporter.it/wp-content/uploads/2024/12/Corridoio-Vasariano-Firenze.webp"},   
+  {t:"Una sera da Yakinop",c:"Svago",city:"Pisa",d:"Include 1 ampia sfida a colpi di Geotastic",dur:"2h",fatigue:1,img:"https://i.ytimg.com/vi/xZf0HpMey70/hqdefault.jpg"},
+  {t:"Merenda Livornese",c:"Cibo",city:"Livorno",d:"Include 1 frate o 1 porzione di scagliozzi",dur:"1h",fatigue:3,img:"https://www.vetrina.toscana.it/app/uploads/2023/02/il-frataio-logo-immagini-4-9f498448-scaled.jpg"},
+  {t:"Passeggiata Lungarni",c:"Svago",city:"Pisa",d:"Include 1 passeggiatina defaticante - percorso a scelta",dur:"2h",fatigue:1,img:"https://www.italyguide.info/pics/lungarno-pisa.jpg"},
+  {t:"Libreria Sopra la Penna",c:"Cultura",city:"Lucignana",d:"Include 1 libro omaggio (buono trasferibile anche in altra libreria)",dur:"4h",fatigue:4,img:"https://ilmestieredileggereblog.com/wp-content/uploads/2022/04/donati-libreria-sopra-la-penna.jpeg?w=960"}, 
+    {t:"Art Brut a Firenze",c:"Cultura",city:"Firenze",d:"Include 1 visita alla mostra di Kopač - entro il 13/11)",dur:"1h",fatigue:3,img:"https://www.arte.it/foto/600x450/ce/157789-3.jpg"},
+  {t:"Mistery Box",c:"Cibo",city:"Pisa",d:"Include ingredienti random - non include lo chef",dur:"4h",fatigue:3,img:"  https://pbs.twimg.com/media/CN1c-BSUcAAiCoC.jpg:large"},
+   {t:"Serata Bisca",c:"Svago",city:"Pisa",d:"Include 1 serata di burraco ed altri giochi a scelta",dur:"2h",fatigue:1,img:"https://leciulife.weebly.com/uploads/1/3/1/8/131878393/meme-anziano-x500-jjvig7jdpp-copia_orig.jpg"},
+  {t:"Museo Diocesano", c:"Cultura", city:"Pisa", d:"Include 1 biglietto di ingresso (+1) e 1 caffè (+1) al Bistrot", dur:"2h", fatigue:2,img:"https://www.opapisa.it/wp-content/gallery/museoopera/MOD2020_SITO_18.jpg"},
+    {t:"Populonia", c:"Cultura", city:"Livorno", d:"Include 1 ingresso nel parco archeologico (+1)", dur:"6h", fatigue:5,img:"https://www.finestresullarte.info/rivista/immagini/2020/fn/veduta-di-populonia.jpg"},
+     {t:"Mostra di Fattori",c:"Cultura",city:"Livorno",d:"Include 1 biglietto di ingresso (+1) - entro l'11/01",dur:"2h",fatigue:3,img:"https://www.museofattori.livorno.it/wp-content/uploads/2018/10/24.-FATTORI-Lungomare-di-Antignano_anteprima.jpg"}, 
+  {t:"Raccolta Castagne",c:"Cibo",city:"Amiata",d:"Include navetta andata/ritorno con conducente",dur:"8h",fatigue:5,img:"https://www.greenme.it/wp-content/uploads/2020/10/raccolta-castagne.jpg"},  
+  {t:"Cinema",c:"Svago",city:"Pisa",d:"Include 1 biglietto per un film a sua scelta (+1)",dur:"2h",fatigue:2,img:"https://i.ytimg.com/vi/wm3tsKRNdkQ/maxresdefault.jpg"},  
+  {t:"Agenzia di viaggi",c:"Svago",city:"Pisa",d:"Include 1 sessione di programmazione",dur:"2h",fatigue:2,img:"https://www.voglioviverecosi.com/wp-content/uploads/2020/01/APRIRE-AGENZIA-VIAGGI-1900x1080.jpg"},
+  {t:"Centro Massaggi",c:"Benessere",city:"Pisa",d:"Include 1 massaggio completo e 1 focus piedi",dur:"2h",fatigue:1,img:"https://www.cesenatoday.it/~media/horizontal-hi/47185916825508/seq-24-12-14-3-2.jpg"},
+    {t:"Personal Chef",c:"Cibo",city:"Pisa",d:"Include 1 chef a disposizione per 1 pranzo o 1 cena - non include gli ingredienti",dur:"4h",fatigue:1,img:" https://forbesprivatestaff.com/wp-content/uploads/2022/10/Forbes-Private-Satff-Private-Chef-Best.jpg"},
+  {t:"Personal Shopping Assistant",c:"Supporto",city:"Pisa",d:"Include 1 assistente a sua disposizione",dur:"3h",fatigue:2,img:"https://static2.oggi.it/moda/wp-content/uploads/sites/6/2015/09/Macometivesti518.jpg?v=1443190964"},
+  {t:"Consulenza Tecnica SSSUP-cose",c:"Supporto",city:"Pisa",d:"Include 1 dopocena con un esperto a sua disposizione",dur:"3h",fatigue:2,img:"https://www.unicusano.it/blog/wp-content/uploads/2018/11/come-diventare-consulente-commerciale-1280x720.jpg"}
+];
+  
+  
+
+  
+function $(s){return document.querySelector(s)}
+const q=$('#q'), cat=$('#cat'), city=$('#city'), dur=$('#dur'), list=$('#list'), count=$('#count small');
+
+// Popolamento filtri dinamico
+new Set(data.map(x=>x.c)).forEach(k=>cat.append(new Option(k,k)));
+new Set(data.map(x=>x.city)).forEach(k=>city.append(new Option(k,k)));
+  
+Array.from(new Set(data.map(x => x.dur)))
+     .sort((a, b) => parseInt(a) - parseInt(b))  // ordina in base al numero
+     .forEach(k => dur.append(new Option(k, k)));
+
+// Fatica ordinata
+Array.from(new Set(data.map(x => x.fatigue)))
+     .sort((a, b) => a - b)
+     .forEach(k => fatigue.append(new Option(k, k)));
+
+[q,cat,city,dur,fatigue].forEach(el=>el.addEventListener('input',render));
+$('#reset').addEventListener('click',()=>{
+  q.value=''; cat.value=''; city.value=''; dur.value='';fatigue.value='';
+  render();
+});
+
+// --- FUNZIONI --- //
+function render(){
+  loadMyBookings().then(bookings=>{
+    const Q=q.value.toLowerCase(), C=cat.value, CI=city.value, D=dur.value, F=fatigue.value;
+const out=data.filter(x=>
+  (!C || x.c===C) &&
+  (!CI || x.city===CI) &&
+  (!D || x.dur===D) &&
+  (!F || x.fatigue==F) &&
+  (`${x.t} ${x.city}`.toLowerCase().includes(Q))
+);
+    count.textContent=`${out.length} risultat${out.length!==1?'i':'o'}`;
+    list.innerHTML=out.map(x=>{
+      const b=bookings.find(bk=>bk.Attivita===x.t);
+      const disabled=b?.Stato==='confermata';
+      return `<div class="card ${disabled?'disabled':''}">
+        ${x.img ? `<img src="${x.img}" alt="${x.t}">` : ""}
+        <div class="row"><b>${x.t}</b><span class="pill">${x.c}</span></div>
+        <div><small>${x.city}</small></div>
+        <p style="margin:6px 0 6px">${x.d}</p>
+        <p><b>Durata:</b> ${x.dur}</p>
+<div class="stanchezza" style="margin-bottom:8px;">${"🏋️‍♀️".repeat(x.fatigue || 0)}</div>
+        <div class="row">
+          <input type="datetime-local" id="date-${x.t}" ${disabled?'disabled':''}/>
+          <button onclick="choose('${x.t}')" ${disabled?'disabled':''}>Scegli</button>
+        </div>
+      </div>`;
+    }).join('');
+  });
+}
+
+
+// --- FUNZIONI PRENOTAZIONI CON LOCALSTORAGE ---
+function saveBookings(bookings){
+  localStorage.setItem("bookings", JSON.stringify(bookings));
+}
+
+function getBookings(){
+  return JSON.parse(localStorage.getItem("bookings") || "[]");
+}
+
+async function choose(activity){
+  const dateInput=document.getElementById(`date-${activity}`);
+  if(dateInput && dateInput.value){
+    const bookings = getBookings();
+    bookings.push({ Attivita: activity, Data: dateInput.value, Stato: "in attesa" });
+    saveBookings(bookings);
+
+    const dateObj = new Date(dateInput.value);
+    const giorno = dateObj.toLocaleDateString("it-IT");
+    const ora = dateObj.toLocaleTimeString("it-IT", {hour: "2-digit", minute:"2-digit"});
+
+    const activityData = data.find(d=>d.t===activity);
+    const dur = activityData ? activityData.dur : "1h";
+    const beds = activityData ? "🛏️".repeat(activityData.fatigue || 0) : "";
+    let durMinutes = 60;
+    const match = dur.match(/(\d+)(h|m)/);
+    if(match){
+      if(match[2]==="h") durMinutes = parseInt(match[1])*60;
+      else durMinutes = parseInt(match[1]);
+    }
+    const endDate = new Date(dateObj.getTime() + durMinutes*60000);
+    const formatGC = d => d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+    const gcLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(activity)}&dates=${formatGC(dateObj)}/${formatGC(endDate)}&details=Prenotazione confermata`;
+
+    // Invio email con EmailJS
+    emailjs.send("service_yxewc3s","template_fe3w3nj",{
+      Attivita: activity,
+      Data: `${giorno} alle ${ora}`,
+      Link: gcLink
+    }).then(()=>{
+      alert("Prenotazione inviata con successo ad Ale. Riceverai conferma appena la legge. Un bacino");
+    },(err)=>{
+      console.error("Errore EmailJS:", err);
+      alert("Errore nell'invio della mail, riprova.");
+    });
+
+    alert(`Attività "${activity}" selezionata per il ${dateInput.value}. Ci siamo quasi!`);
+    render();
+    loadAdminBookings();
+  } else {
+    alert("Seleziona una data valida");
+  }
+}
+
+async function loadMyBookings(){
+  const bookings = getBookings();
+
+  let html="<table><tr><th>Attività</th><th>Data</th><th>Stato</th><th>Calendario</th></tr>";
+  if(bookings.length){
+    bookings.forEach(s=>{
+      const activityData = data.find(d=>d.t===s.Attivita);
+      const dur = activityData ? activityData.dur : "1h";
+
+      const startDate = new Date(s.Data);
+      let durMinutes = 60;
+      const match = dur.match(/(\d+)(h|m)/);
+      if(match){
+        if(match[2]==="h") durMinutes = parseInt(match[1])*60;
+        else durMinutes = parseInt(match[1]);
+      }
+      const endDate = new Date(startDate.getTime() + durMinutes*60000);
+      const formatGC = d => d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+
+      const gcLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(s.Attivita)}&dates=${formatGC(startDate)}/${formatGC(endDate)}&details=Prenotazione confermata`;
+
+      html+=`<tr>
+        <td>${s.Attivita}</td>
+        <td>${s.Data}</td>
+        <td>${s.Stato}</td>
+        <td><a href="${gcLink}" target="_blank" style="background:#FFD700;padding:4px 8px;border-radius:6px;text-decoration:none;color:#000;">Aggiungi a Google Calendar</a></td>
+      </tr>`;
+    });
+  } else {
+    html+="<tr><td colspan='4'>Nessuna prenotazione</td></tr>";
+  }
+  html+="</table>";
+  document.getElementById('myBookings').innerHTML=html;
+
+  return bookings;
+}
+
+async function loadAdminBookings(){
+  const bookings = getBookings();
+  const table=document.getElementById('adminTable');
+  table.innerHTML=`<tr><th>Attività</th><th>Data</th><th>Stato</th><th>Azioni</th></tr>`;
+  bookings.forEach((s,i)=>{
+    const row=document.createElement('tr');
+    row.innerHTML=`<td>${s.Attivita}</td>
+      <td>${s.Data}</td>
+      <td>${s.Stato}</td>
+      <td>
+        ${s.Stato==='in attesa'
+          ?`<button class='btn btn-accept' onclick='updateStatus(${i},"confermata")'>Conferma</button>
+            <button class='btn btn-reject' onclick='updateStatus(${i},"rifiutata")'>Rifiuta</button>`
+          :''}
+      </td>`;
+    table.appendChild(row);
+  });
+}
+
+function updateStatus(index,newStatus){
+  const bookings=getBookings();
+  bookings[index].Stato=newStatus;
+  saveBookings(bookings);
+  render();
+  loadAdminBookings();
+}
+</script>
+
+</body>
+</html>
